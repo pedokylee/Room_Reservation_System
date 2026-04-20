@@ -4,9 +4,9 @@ namespace App\Http\Controllers;
 
 use App\Models\Reservation;
 use App\Models\Room;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Support\Facades\Storage;
 
 class ReservationController extends Controller
@@ -36,7 +36,9 @@ class ReservationController extends Controller
     public function create()
     {
         $rooms = Room::active()->get();
-        return view('reservations.create', compact('rooms'));
+        $selectedRoomId = request()->integer('room');
+
+        return view('reservations.create', compact('rooms', 'selectedRoomId'));
     }
 
     public function store(Request $request)
@@ -76,6 +78,7 @@ class ReservationController extends Controller
     public function show(Reservation $reservation)
     {
         $this->authorizeReservation($reservation);
+        $reservation->ensureQrCodeExists();
         $reservation->load('user', 'room');
         return view('reservations.show', compact('reservation'));
     }
@@ -87,7 +90,7 @@ class ReservationController extends Controller
         }
 
         $validated = $request->validate([
-            'status' => 'required|in:confirmed,cancelled,completed',
+            'status' => 'required|in:pending,confirmed,cancelled,completed',
             'admin_notes' => 'nullable|string',
         ]);
 
@@ -99,29 +102,35 @@ class ReservationController extends Controller
     public function checkin($code)
     {
         $reservation = Reservation::where('reservation_code', $code)->firstOrFail();
-        
-        if ($reservation->status !== 'confirmed') {
-            return redirect()->route('reservations.show', $reservation)
-                ->with('error', 'Reservation must be confirmed before check-in.');
+        $reservation->load('user', 'room');
+
+        $state = 'success';
+        $message = 'Reservation checked in successfully.';
+
+        if ($reservation->status === 'checked_in') {
+            $state = 'info';
+            $message = 'This reservation has already been checked in.';
+        } elseif ($reservation->status !== 'confirmed') {
+            $state = 'warning';
+            $message = 'Only confirmed reservations can be checked in.';
+        } elseif ($reservation->reservation_date->toDateString() !== now()->toDateString()) {
+            $state = 'warning';
+            $message = 'Check-in is only available on the reservation date.';
+        } else {
+            $reservation->update([
+                'status' => 'checked_in',
+                'checked_in_at' => now(),
+            ]);
         }
-        
-        if ($reservation->reservation_date !== now()->toDateString()) {
-            return redirect()->route('reservations.show', $reservation)
-                ->with('error', 'Check-in is only available on the reservation date.');
-        }
-        
-        $reservation->update([
-            'status' => 'checked_in',
-            'checked_in_at' => now(),
-        ]);
-        
-        return redirect()->route('reservations.show', $reservation)
-            ->with('success', 'Checked in successfully!');
+
+        return view('reservations.checkin', compact('reservation', 'state', 'message'));
     }
 
     public function downloadPdf(Reservation $reservation)
     {
         $this->authorizeReservation($reservation);
+        $reservation->load('user', 'room');
+        $reservation->ensureQrCodeExists();
         
         $pdf = PDF::loadView('pdf.reservation-slip', compact('reservation'));
         return $pdf->download('reservation-' . $reservation->reservation_code . '.pdf');
@@ -146,8 +155,18 @@ class ReservationController extends Controller
     {
         $this->authorizeReservation($reservation);
 
-        if ($reservation->qrcode_path && Storage::exists($reservation->qrcode_path)) {
-            Storage::delete($reservation->qrcode_path);
+        if (!Auth::user()->isAdmin() && $reservation->status !== 'pending') {
+            return redirect()->route('reservations.index')
+                ->with('error', 'Only pending reservations can be cancelled from your account.');
+        }
+
+        if (in_array($reservation->status, ['checked_in', 'completed', 'cancelled'], true)) {
+            return redirect()->route('reservations.index')
+                ->with('error', 'This reservation can no longer be cancelled.');
+        }
+
+        if ($reservation->qrcode_path && Storage::disk('public')->exists($reservation->qrcode_path)) {
+            Storage::disk('public')->delete($reservation->qrcode_path);
         }
 
         $reservation->update(['status' => 'cancelled']);
@@ -159,6 +178,10 @@ class ReservationController extends Controller
 
     private function authorizeReservation($reservation)
     {
+        if (!Auth::check()) {
+            abort(403);
+        }
+
         if (!Auth::user()->isAdmin() && !Auth::user()->isObserver() && Auth::id() !== $reservation->user_id) {
             abort(403);
         }

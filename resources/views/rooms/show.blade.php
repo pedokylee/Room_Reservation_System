@@ -3,89 +3,135 @@
 @section('title', $room->name)
 
 @section('content')
-<div class="row">
-    <div class="col-md-8">
-        <div class="card">
-            <div class="card-header">
-                <h4>{{ $room->name }}</h4>
-            </div>
-            <div class="card-body">
-                @if($room->images->count() > 0)
-                <div id="roomCarousel" class="carousel slide mb-4" data-bs-ride="carousel">
-                    <div class="carousel-inner">
-                        @foreach($room->images as $key => $image)
-                        <div class="carousel-item {{ $key == 0 ? 'active' : '' }}">
-                            <img src="/storage/{{ $image->image_path }}" class="d-block w-100" alt="{{ $room->name }}" style="height: 400px; object-fit: cover;">
-                            @if($image->is_primary)
-                            <div class="carousel-caption">
-                                <span class="badge bg-primary">Primary Image</span>
-                            </div>
-                            @endif
-                        </div>
-                        @endforeach
-                    </div>
-                    @if($room->images->count() > 1)
-                    <button class="carousel-control-prev" type="button" data-bs-target="#roomCarousel" data-bs-slide="prev">
-                        <span class="carousel-control-prev-icon"></span>
-                    </button>
-                    <button class="carousel-control-next" type="button" data-bs-target="#roomCarousel" data-bs-slide="next">
-                        <span class="carousel-control-next-icon"></span>
-                    </button>
-                    @endif
-                </div>
+    <section class="page-hero">
+        <div>
+            <div class="page-eyebrow">Room Details</div>
+            <h1 class="page-title">{{ $room->name }}</h1>
+            <p class="page-copy">
+                Review facilities, recent reservation activity, and room readiness before creating or managing bookings.
+            </p>
+            <div class="page-actions">
+                @if(!auth()->user()->isAdmin())
+                    <a href="{{ route('reservations.create', ['room' => $room->id]) }}" class="btn btn-primary">
+                        <i class="fas fa-calendar-plus me-2"></i>Book This Room
+                    </a>
+                @else
+                    <a href="{{ route('rooms.edit', $room) }}" class="btn btn-primary">
+                        <i class="fas fa-pen me-2"></i>Edit Room
+                    </a>
                 @endif
-                
-                <h5>Room Details</h5>
-                <table class="table">
+                <a href="{{ route('rooms.index') }}" class="btn btn-outline-primary">
+                    <i class="fas fa-arrow-left me-2"></i>Back to Rooms
+                </a>
+            </div>
+        </div>
+        <div class="hero-panel">
+            <div class="hero-mini-card">
+                <span>Capacity</span>
+                <strong>{{ $room->capacity }}</strong>
+            </div>
+            <div class="hero-mini-card">
+                <span>Status</span>
+                <strong>{{ $room->is_active ? 'Active' : 'Inactive' }}</strong>
+            </div>
+        </div>
+    </section>
+
+    <div class="content-grid">
+        <div>
+            <div class="panel-card">
+                <div class="panel-heading">
+                    <div>
+                        <div class="panel-title">Gallery</div>
+                        <span class="panel-subtitle">Current room visuals and the primary display image.</span>
+                    </div>
+                </div>
+
+                @if($room->images->count() > 0)
+                    <div id="roomCarousel" class="carousel slide" data-bs-ride="carousel">
+                        <div class="carousel-inner rounded-4 overflow-hidden">
+                            @foreach($room->images as $key => $image)
+                                <div class="carousel-item {{ $key === 0 ? 'active' : '' }}">
+                                    <img src="{{ asset('storage/' . $image->image_path) }}" class="d-block w-100" alt="{{ $room->name }}" style="height: 420px; object-fit: cover;">
+                                </div>
+                            @endforeach
+                        </div>
+                        @if($room->images->count() > 1)
+                            <button class="carousel-control-prev" type="button" data-bs-target="#roomCarousel" data-bs-slide="prev">
+                                <span class="carousel-control-prev-icon"></span>
+                            </button>
+                            <button class="carousel-control-next" type="button" data-bs-target="#roomCarousel" data-bs-slide="next">
+                                <span class="carousel-control-next-icon"></span>
+                            </button>
+                        @endif
+                    </div>
+                @else
+                    <div class="room-cover rounded-4" style="height: 360px;">
+                        <i class="fas fa-image"></i>
+                    </div>
+                @endif
+            </div>
+
+            <div class="panel-card section-spacer">
+                <div class="panel-heading">
+                    <div>
+                        <div class="panel-title">Room details</div>
+                        <span class="panel-subtitle">Essential room information connected to the booking system.</span>
+                    </div>
+                </div>
+
+                <table class="detail-table">
                     <tr>
-                        <th width="150">Type:</th>
+                        <th>Room Type</th>
                         <td>{{ ucfirst($room->type) }}</td>
                     </tr>
                     <tr>
-                        <th>Capacity:</th>
+                        <th>Capacity</th>
                         <td>{{ $room->capacity }} people</td>
                     </tr>
                     <tr>
-                        <th>Location:</th>
+                        <th>Location</th>
                         <td>{{ $room->location }}</td>
                     </tr>
                     <tr>
-                        <th>Facilities:</th>
-                        <td>{{ $room->facilities ?: 'No facilities listed' }}</td>
+                        <th>Facilities</th>
+                        <td>{{ $room->facilities ?: 'No facilities listed yet.' }}</td>
                     </tr>
                     <tr>
-                        <th>Status:</th>
-                        <td><span class="badge {{ $room->is_active ? 'bg-success' : 'bg-danger' }}">{{ $room->is_active ? 'Active' : 'Inactive' }}</span></td>
+                        <th>Status</th>
+                        <td><span class="soft-badge">{{ $room->is_active ? 'Active' : 'Inactive' }}</span></td>
                     </tr>
                 </table>
-                
-                @if(!auth()->user()->isAdmin())
-                <a href="{{ route('reservations.create') }}?room={{ $room->id }}" class="btn btn-primary">
-                    <i class="fas fa-calendar-plus"></i> Book This Room
-                </a>
-                @endif
             </div>
         </div>
-    </div>
-    
-    <div class="col-md-4">
-        <div class="card">
-            <div class="card-header">
-                <h5>Recent Reservations</h5>
-            </div>
-            <div class="card-body">
-                <div class="list-group">
-                    @foreach($room->reservations->take(5) as $res)
-                    <div class="list-group-item">
-                        <strong>{{ $res->reservation_date }}</strong><br>
-                        {{ date('g:i A', strtotime($res->start_time)) }} - {{ date('g:i A', strtotime($res->end_time)) }}<br>
-                        <small>By: {{ $res->user->name }}</small>
-                        <span class="status-badge status-{{ $res->status }} float-end">{{ ucfirst($res->status) }}</span>
+
+        <div>
+            <div class="panel-card">
+                <div class="panel-heading">
+                    <div>
+                        <div class="panel-title">Recent reservations</div>
+                        <span class="panel-subtitle">Latest activity recorded for this room.</span>
                     </div>
-                    @endforeach
+                </div>
+
+                <div class="list-stack">
+                    @forelse($room->reservations->sortByDesc('reservation_date')->take(5) as $reservation)
+                        <div class="list-item">
+                            <strong>{{ $reservation->reservation_code }}</strong>
+                            <div class="compact-meta mt-2">
+                                <span>{{ $reservation->reservation_date->format('M d, Y') }}</span>
+                                <span>{{ date('g:i A', strtotime($reservation->start_time)) }} to {{ date('g:i A', strtotime($reservation->end_time)) }}</span>
+                                <span>Booked by {{ $reservation->user->name }}</span>
+                            </div>
+                            <div class="mt-3">
+                                <span class="status-badge status-{{ $reservation->status }}">{{ ucfirst(str_replace('_', ' ', $reservation->status)) }}</span>
+                            </div>
+                        </div>
+                    @empty
+                        <div class="empty-state">No reservations have been recorded for this room yet.</div>
+                    @endforelse
                 </div>
             </div>
         </div>
     </div>
-</div>
 @endsection

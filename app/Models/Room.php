@@ -46,13 +46,9 @@ class Room extends Model
         $query = $this->reservations()
             ->where('reservation_date', $date)
             ->where('status', '!=', 'cancelled')
-            ->where(function($q) use ($startTime, $endTime) {
-                $q->whereBetween('start_time', [$startTime, $endTime])
-                  ->orWhereBetween('end_time', [$startTime, $endTime])
-                  ->orWhere(function($subq) use ($startTime, $endTime) {
-                      $subq->where('start_time', '<=', $startTime)
-                           ->where('end_time', '>=', $endTime);
-                  });
+            ->where(function ($query) use ($startTime, $endTime) {
+                $query->where('start_time', '<', $endTime)
+                    ->where('end_time', '>', $startTime);
             });
 
         if ($excludeReservationId) {

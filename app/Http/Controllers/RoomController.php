@@ -17,8 +17,7 @@ class RoomController extends Controller
 
     public function create()
     {
-        $rooms = Room::active()->get();
-        return view('rooms.create', compact('rooms'));
+        return view('rooms.create');
     }
 
     public function store(Request $request)
@@ -29,9 +28,11 @@ class RoomController extends Controller
             'capacity' => 'required|integer|min:1',
             'facilities' => 'nullable|string',
             'location' => 'required|string',
+            'is_active' => 'nullable|boolean',
             'images.*' => 'nullable|image|mimes:jpeg,png,jpg,gif|max:2048',
         ]);
 
+        $validated['is_active'] = $request->boolean('is_active');
         $room = Room::create($validated);
 
         if ($request->hasFile('images')) {
@@ -67,9 +68,11 @@ class RoomController extends Controller
             'capacity' => 'required|integer|min:1',
             'facilities' => 'nullable|string',
             'location' => 'required|string',
+            'is_active' => 'nullable|boolean',
             'images.*' => 'nullable|image|mimes:jpeg,png,jpg,gif|max:2048',
         ]);
 
+        $validated['is_active'] = $request->boolean('is_active');
         $room->update($validated);
 
         if ($request->hasFile('images')) {
@@ -78,6 +81,7 @@ class RoomController extends Controller
                 RoomImage::create([
                     'room_id' => $room->id,
                     'image_path' => $path,
+                    'is_primary' => !$room->images()->exists(),
                 ]);
             }
         }
@@ -97,8 +101,15 @@ class RoomController extends Controller
 
     public function deleteImage(RoomImage $image)
     {
+        $wasPrimary = $image->is_primary;
+        $room = $image->room;
+
         Storage::disk('public')->delete($image->image_path);
         $image->delete();
+
+        if ($wasPrimary) {
+            $room->images()->where('is_primary', false)->first()?->update(['is_primary' => true]);
+        }
         
         return back()->with('success', 'Image deleted successfully!');
     }

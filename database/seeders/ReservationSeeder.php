@@ -3,8 +3,9 @@
 namespace Database\Seeders;
 
 use App\Models\Reservation;
-use App\Models\User;
 use App\Models\Room;
+use App\Models\User;
+use Carbon\Carbon;
 use Illuminate\Database\Seeder;
 
 class ReservationSeeder extends Seeder
@@ -15,6 +16,8 @@ class ReservationSeeder extends Seeder
         if (Reservation::count() > 0) {
             return;
         }
+
+        $baseDate = Carbon::today();
 
         $users = [
             'john@example.com',
@@ -39,7 +42,7 @@ class ReservationSeeder extends Seeder
             [
                 'user_email' => $users[0],
                 'room_name' => $rooms[0],
-                'date' => '2024-10-14',
+                'date' => $baseDate->copy()->toDateString(),
                 'start' => '09:00:00',
                 'end' => '11:00:00',
                 'purpose' => 'Weekly Team Meeting',
@@ -48,7 +51,7 @@ class ReservationSeeder extends Seeder
             [
                 'user_email' => $users[1],
                 'room_name' => $rooms[1],
-                'date' => '2024-10-14',
+                'date' => $baseDate->copy()->toDateString(),
                 'start' => '14:00:00',
                 'end' => '15:30:00',
                 'purpose' => 'Client Discussion',
@@ -57,7 +60,7 @@ class ReservationSeeder extends Seeder
             [
                 'user_email' => $users[2],
                 'room_name' => $rooms[2],
-                'date' => '2024-10-15',
+                'date' => $baseDate->copy()->subDay()->toDateString(),
                 'start' => '10:00:00',
                 'end' => '12:00:00',
                 'purpose' => 'Mathematics Class',
@@ -66,7 +69,7 @@ class ReservationSeeder extends Seeder
             [
                 'user_email' => $users[3],
                 'room_name' => $rooms[3],
-                'date' => '2024-10-15',
+                'date' => $baseDate->copy()->addDay()->toDateString(),
                 'start' => '13:00:00',
                 'end' => '17:00:00',
                 'purpose' => 'Software Training Workshop',
@@ -75,7 +78,7 @@ class ReservationSeeder extends Seeder
             [
                 'user_email' => $users[0],
                 'room_name' => $rooms[4],
-                'date' => '2024-10-16',
+                'date' => $baseDate->copy()->addDays(2)->toDateString(),
                 'start' => '08:30:00',
                 'end' => '10:30:00',
                 'purpose' => 'Executive Board Meeting',
@@ -84,7 +87,7 @@ class ReservationSeeder extends Seeder
             [
                 'user_email' => $users[1],
                 'room_name' => $rooms[5],
-                'date' => '2024-10-17',
+                'date' => $baseDate->copy()->addDays(2)->toDateString(),
                 'start' => '11:00:00',
                 'end' => '12:00:00',
                 'purpose' => 'Quick Sync with Team Leads',
@@ -93,7 +96,7 @@ class ReservationSeeder extends Seeder
             [
                 'user_email' => $users[4],
                 'room_name' => $rooms[0],
-                'date' => '2024-10-18',
+                'date' => $baseDate->copy()->toDateString(),
                 'start' => '15:00:00',
                 'end' => '16:30:00',
                 'purpose' => 'Performance Review Meeting',
@@ -102,7 +105,7 @@ class ReservationSeeder extends Seeder
             [
                 'user_email' => $users[5],
                 'room_name' => $rooms[6],
-                'date' => '2024-10-19',
+                'date' => $baseDate->copy()->subDays(2)->toDateString(),
                 'start' => '09:00:00',
                 'end' => '11:30:00',
                 'purpose' => 'Annual General Meeting',
@@ -111,7 +114,7 @@ class ReservationSeeder extends Seeder
             [
                 'user_email' => $users[2],
                 'room_name' => $rooms[2],
-                'date' => '2024-10-20',
+                'date' => $baseDate->copy()->addDays(5)->toDateString(),
                 'start' => '14:00:00',
                 'end' => '16:00:00',
                 'purpose' => 'Science Lecture',
@@ -120,7 +123,7 @@ class ReservationSeeder extends Seeder
             [
                 'user_email' => $users[3],
                 'room_name' => $rooms[3],
-                'date' => '2024-10-21',
+                'date' => $baseDate->copy()->addDays(6)->toDateString(),
                 'start' => '09:30:00',
                 'end' => '12:30:00',
                 'purpose' => 'Advanced Excel Training',
